@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121014"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png">
+<title>Ma mangathèque</title>
+<style>
+:root{--bg:#f6f4f7;--card:#fff;--fg:#1a171d;--mut:#756f7c;--line:#e7e3ea;--red:#e11d38;--ok:#16935a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121014;--card:#1e1b22;--fg:#f5f2f7;--mut:#a49daa;--line:#302b36;--red:#ff3b55;--ok:#3ccf8e;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{position:sticky;top:0;z-index:4;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px}
+h1{font-size:28px;font-weight:800;margin:0;letter-spacing:-.02em}h2{font-size:17px;margin:22px 0 10px}
+.ib{width:42px;height:42px;border-radius:14px;background:var(--card);box-shadow:0 2px 10px #0000001a;display:grid;place-items:center}
+.tabs{display:flex;border-bottom:1px solid var(--line)}.tabs button{flex:1;padding:12px 2px;color:var(--mut);font-weight:700;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--fg);border-color:var(--red)}
+main{max-width:760px;margin:auto;padding:14px 16px 160px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}.stats div{background:var(--card);border-radius:16px;padding:12px;text-align:center;font-size:12px;color:var(--mut)}.stats b{display:block;font-size:24px;color:var(--fg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:18px 14px}
+.item{min-width:0;position:relative}.item>b{display:block;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item>small{display:block;color:var(--mut);font-size:12px}
+.cv{position:relative;display:block;width:100%;aspect-ratio:2/3;border-radius:12px;overflow:hidden;box-shadow:0 8px 20px #00000040;color:#fff;text-align:left}
+.cv>.ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px;font-weight:800;overflow:hidden}.ph i{font-style:normal;font-size:34px;align-self:flex-end}
+.cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.badge{position:absolute;left:6px;bottom:6px;background:#000c;color:#fff;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:700}
+.badge.red{background:var(--red)}.badge.ok{background:var(--ok)}
+.prog{height:5px;border-radius:9px;background:var(--line);margin:6px 0 4px;overflow:hidden}.prog span{display:block;height:100%;background:var(--red)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:11px 16px;font-weight:700;background:var(--card);box-shadow:0 2px 8px #00000018}
+.btn.p{background:var(--red);color:#fff}.full{width:100%;margin-top:8px}.btn svg{width:19px;height:19px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+input[type=search],input[type=text],input[type=number]{width:100%;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 16px}
+.empty{text-align:center;color:var(--mut);padding:40px 16px}
+.fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:5;background:var(--red);color:#fff;border-radius:20px;padding:15px 20px;display:flex;gap:9px;font-weight:800;box-shadow:0 10px 24px #e11d3866}
+nav{position:fixed;inset:auto 0 0 0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mut);font-size:12px;font-weight:600}
+nav span{padding:4px 18px;border-radius:99px;display:grid}nav button.on{color:var(--red)}nav button.on span{background:color-mix(in srgb,var(--red) 16%,transparent)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:9;background:var(--fg);color:var(--bg);border-radius:14px;padding:12px 16px;text-align:center}
+dialog{background:var(--bg);color:var(--fg);border:0;border-radius:24px 24px 0 0;width:100%;max-width:760px;max-height:94dvh;margin:auto auto 0;padding:16px}
+dialog::backdrop{background:#000a}
+.head{display:flex;gap:16px;align-items:flex-start}.head>.cv{width:112px;flex:none}.head h2{margin:0 0 6px;font-size:22px}.head div{min-width:0;flex:1}
+.vol{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px}.vol .off{opacity:.35;box-shadow:none}
+#reader{border-radius:16px;overflow:hidden;background:#000;min-height:200px}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+</style>
+<header><div class="top"><h1 id="h"></h1><div id="acts" style="display:flex;gap:8px"></div></div><div id="tools"></div></header>
+<main id="list"></main>
+<button class="fab" data-a="scan"></button>
+<div id="toast" role="status" hidden></div>
+<nav id="nav"></nav>
+<dialog id="dlg"></dialog>
+<input type="file" id="cover" accept="image/*" hidden><input type="file" id="file" accept=".json,application/json" hidden><input type="file" id="shot" accept="image/*" capture="environment" hidden><div id="tmp" hidden></div>
+<script src="scanner.js"></script>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
+const fmt=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+const slug=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'x';
+const I=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const IC={new:I('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.400 9.300l6-.7z"/>'),col:I('<path d="M4 4v16M9 4v16M14 5l5 15"/>'),plan:I('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),find:I('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),scan:I('<path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M8 8v8M12 8v8M16 8v8"/>'),save:I('<path d="M12 4v11m-5-4l5 5 5-5M5 20h14"/>'),load:I('<path d="M12 16V5m-5 4l5-5 5 5M5 20h14"/>'),close:I('<path d="M6 6l12 12M18 6L6 18"/>')};
+/* sorties connues au 31/12/2026 : date|éditeur|titre:tome;... */
+const BASE=`2026-12-02|Glénat|One Piece:114
+2026-12-02|Pika|Versus:7;You're my Soulmate:8
+2026-12-02|nobi nobi!|Honey Lemon Soda:18
+2026-12-03|Ki-oon|Ranking of Kings:20
+2026-12-04||Shikimori n'est pas juste mignonne:14
+2026-12-08||Puppet:1
+2026-12-11|Kana|The Kingdoms of Ruin:13
+2027-01-06|Glénat|Sakamoto Days:24;Rave:16
+2027-01-06|Pika|Wistoria:15;Four Knights of the Apocalypse:23
+2027-01-06|Crunchyroll|Marriage Toxin:16;World Trigger:29
+2027-01-06|Mangetsu|Ao Ashi:38;Ace of Diamond:9
+2027-01-06|Casterman|L'Habitant de l'infini (Immortelle):15;Télomère:1
+2027-01-07|Ki-oon|Kindergarten Wars:17;Akane-banashi:17;Ichi the Witch:6;Les Carnets de l'apothicaire - Mémoires de Shaolan:1
+2027-01-07|Soleil|Witch Watch:15
+2027-01-08|Kana|Bucket List of the Dead:20
+2027-01-14|Kurokawa|One-Punch Man:36;Centuria:6;Hotel Inhumans:4
+2027-01-20|Glénat|Promise Cinderella:10;Les Noces des Lucioles:10
+2027-01-20|Pika|A Couple of Cuckoos:30
+2027-01-22|Kana|Slam Dunk Deluxe:18;Crows:9
+2027-01-27|Crunchyroll|Nue's Exorcist:13
+2027-04-02|Kana|Kagurabachi:12
+2027-04-07|Glénat|One Piece:115
+2027-06-02|Pika|Versus:8`.split('\n').flatMap(l=>{const[d,e,x]=l.split('|');return x.split(';').map(s=>{const i=s.lastIndexOf(':');return{d,e,t:s.slice(0,i),n:+s.slice(i+1)}})});
+
+
+let S={},extra=[],cache={},tab='col',sub='col',mine=false,q='',cur=null,found={},cam=null;
+try{const o=JSON.parse(localStorage.getItem('manga')||'{}');S=o.S||{};extra=o.extra||[]}catch(e){}
+try{cache=JSON.parse(localStorage.getItem('covers')||'{}')}catch(e){}
+const sorties=()=>{const m=new Map();[...BASE,...extra].forEach(r=>m.set(slug(r.t)+'#'+r.n,r));return[...m.values()].sort((a,b)=>a.d.localeCompare(b.d))};
+const paru=s=>Math.max(s.total||0,0,...(s.own||[]),...sorties().filter(r=>slug(r.t)===s.id&&r.d<=today).map(r=>r.n));
+const next=id=>sorties().find(r=>slug(r.t)===id&&r.d>today);
+const unread=s=>(s.own||[]).filter(n=>!(s.read||[]).includes(n)).sort((a,b)=>a-b);
+const followed=id=>S[id]&&((S[id].own||[]).length||S[id].follow);
+let tt;const say=t=>{const e=$('#toast');e.textContent=t;e.hidden=!t;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3500);if($('#dlg').open){const m=$('#dm');if(m)m.textContent=t}};
+function store(){try{localStorage.setItem('manga',JSON.stringify({S,extra}))}catch(e){say("Mémoire pleine : la modification n'est pas enregistrée.")}}
+function save(s){S[s.id]=s;store();render()}
+const get=t=>{const id=slug(t);return S[id]?{...S[id]}:{id,t,own:[],read:[],total:0,follow:false}};
+function add(t,nums){const s=get(t);s.own=[...new Set([...(s.own||[]),...nums])].sort((a,b)=>a-b);s.follow=true;save(s)}
+const all=()=>Object.values(S).sort((a,b)=>a.t.localeCompare(b.t));
+
+/* couvertures : photo perso, puis couverture du tome (Google Books), puis affiche de la série (AniList) */
+const okUrl=u=>typeof u==='string'&&/^(https:\/\/|data:image\/jpeg;base64,)[^"'<>\s]+$/.test(u);
+const keep=()=>{try{localStorage.setItem('covers',JSON.stringify(cache))}catch(e){}};
+async function books(query){const r=await fetch('https://www.googleapis.com/books/v1/volumes?country=FR&maxResults=10&q='+encodeURIComponent(query));if(!r.ok)throw r.status;return(await r.json()).items||[]}
+const thumb=v=>v.volumeInfo.imageLinks?.thumbnail?.replace('http:','https:').replace('&edge=curl','');
+async function anilist(t){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:'query($s:String){Page(perPage:6){media(search:$s,type:MANGA,format_not:NOVEL){coverImage{extraLarge large}}}}',variables:{s:t.replace(/\(.*\)/,'')}})});if(!r.ok)throw r.status;return(await r.json()).data.Page.media.map(m=>m.coverImage.extraLarge||m.coverImage.large)}
+const jobs=new Map();let running=false;
+async function pump(){if(running)return;running=true;while(jobs.size){const[k,j]=jobs.entries().next().value;let u=null,fail=false;
+ try{if(j.n){const i=await books(`intitle:"${j.t}" ${j.n}`);const re=new RegExp('(^|\\D)0?'+j.n+'(\\D|$)');const h=i.find(v=>thumb(v)&&slug(v.volumeInfo.title).startsWith(slug(j.t))&&re.test((v.volumeInfo.title+' '+(v.volumeInfo.subtitle||'')).replace(j.t,'')));u=h?thumb(h):null}else u=(await anilist(j.t))[0]||null}catch(e){fail=true}
+ jobs.delete(k);if(!fail){cache[k]=u;keep()}
+ document.querySelectorAll('[data-c]').forEach(el=>{if(el.dataset.c===slug(j.t)+'#'+(j.n||0))paint(el)});
+ await new Promise(r=>setTimeout(r,700))}running=false}
+function want(t,n){const k=slug(t)+'#'+(n||0);if(!(k in cache)&&!jobs.has(k)){jobs.set(k,{t,n});pump()}return cache[k]}
+function paint(el){const t=el.dataset.t2,n=+el.dataset.n,s=S[slug(t)];let u=s&&(n?s.imgs?.[n]:s.pick);
+ if(!u&&n)u=want(t,n);if(!u)u=s?.pick||want(t,0);
+ if(okUrl(u)){let i=el.querySelector('img');if(!i){i=new Image();i.alt='';i.loading='lazy';i.referrerPolicy='no-referrer';i.onerror=()=>i.remove();el.querySelector('.ph').after(i)}if(i.src!==u)i.src=u}}
+const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){seen.unobserve(e.target);paint(e.target)}}),{rootMargin:'200px'});
+function cv(t,n,extraHtml='',attrs='',cls=''){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;
+ return `<button class="cv ${cls}" data-c="${slug(t)}#${n||0}" data-t2="${esc(t)}" data-n="${n||0}" ${attrs} style="background:linear-gradient(160deg,hsl(${h} 60% 45%),hsl(${(h+50)%360} 60% 22%))"><span class="ph"><span>${esc(t)}</span><i>${n||''}</i></span>${extraHtml}</button>`}
+const watch=r=>r.querySelectorAll('[data-c]').forEach(e=>seen.observe(e));
+const open=t=>`data-a="open" data-t="${esc(t)}" aria-label="${esc(t)}"`;
+const empty=t=>`<p class="empty">${t}</p>`,grid=h=>`<div class="grid">${h}</div>`;
+
+function cardSerie(s){const p=paru(s),o=(s.own||[]).length,u=unread(s),nx=next(s.id),last=Math.max(0,...(s.own||[]));
+ const b=!o?'<span class="badge">Suivi</span>':o>=p?'<span class="badge ok">À jour</span>':`<span class="badge">${p-o} à acheter</span>`;
+ return `<div class="item">${cv(s.t,last,b,open(s.t))}<b>${esc(s.t)}</b><div class="prog"><span style="width:${p?Math.min(100,o/p*100):0}%"></span></div><small>${o}/${p} tomes · ${o-u.length} lus · ${s.fini?'terminé':'en cours'}</small>
+ <small>${nx?`Tome ${nx.n} le ${fmt(nx.d)}`:s.fini?'':'Prochaine date inconnue'}</small>${u.length?`<button class="btn full" data-a="lu" data-id="${s.id}">+ Lu : tome ${u[0]}</button>`:''}</div>`}
+function cardSortie(r){const id=slug(r.t),has=S[id]&&(S[id].own||[]).includes(r.n),out=r.d<=today;
+ return `<div class="item">${cv(r.t,r.n,`<span class="badge">Tome ${r.n}</span>`,open(r.t))}<b>${esc(r.t)}</b><small>${fmt(r.d)}${r.e?' · '+esc(r.e):''}</small>
+ ${out?(has?'<button class="btn full" disabled>✓ Acheté</button>':`<button class="btn p full" data-a="buy" data-t="${esc(r.t)}" data-n="${r.n}">Je l'ai</button>`)
+ :`<button class="btn full ${followed(id)?'':'p'}" data-a="follow" data-t="${esc(r.t)}">${followed(id)?'✓ Suivi':'Suivre'}</button>`}</div>`}
+function renderList(){let h='';const L=all();
+ if(tab==='col'){if(sub==='col'){h=`<div class="stats"><div><b>${L.reduce((a,s)=>a+(s.own||[]).length,0)}</b>tomes</div><div><b>${L.length}</b>séries</div><div><b>${L.reduce((a,s)=>a+unread(s).length,0)}</b>à lire</div></div>`+(L.length?grid(L.map(cardSerie).join('')):empty('Ta collection est vide.<br><br><button class="btn p" data-a="imp">Restaurer ma sauvegarde</button>'))}
+  else if(sub==='pal'){h=grid(L.filter(s=>unread(s).length).map(s=>{const u=unread(s);return `<div class="item">${cv(s.t,u[0],`<span class="badge red">${u.length} à lire</span>`,open(s.t))}<b>${esc(s.t)}</b><small>Prochain : tome ${u[0]}</small><button class="btn p full" data-a="lu" data-id="${s.id}">J'ai lu le ${u[0]}</button></div>`}).join(''));if(!L.some(s=>unread(s).length))h=empty('Rien à lire pour le moment.')}
+  else{h=L.flatMap(s=>{const m=Array.from({length:paru(s)},(_,i)=>i+1).filter(n=>!(s.own||[]).includes(n));return m.length?[`<h2>${esc(s.t)} · ${m.length} manquant(s)</h2><div class="vol">${m.slice(0,12).map(n=>cv(s.t,n,'',`data-a="buy" data-t="${esc(s.t)}" aria-label="J'ai le tome ${n}"`)).join('')}</div>${m.length>12?`<button class="btn full" ${open(s.t)}>Voir les ${m.length}</button>`:''}`]:[]}).join('')||empty('Il ne te manque aucun tome.');if(h.includes('class="vol"'))h='<p class="empty" style="padding:0">Touche un tome quand tu l\'achètes.</p>'+h}}
+ else if(tab==='new')h=grid(sorties().filter(r=>r.d<=today).reverse().map(cardSortie).join(''));
+ else if(tab==='plan'){let m=new Map();sorties().filter(r=>r.d>today&&(!mine||followed(slug(r.t)))).forEach(r=>m.set(r.d,[...(m.get(r.d)||[]),r]));h=[...m].map(([d,l])=>`<h2>${fmt(d)}</h2>${grid(l.map(cardSortie).join(''))}`).join('')||empty('Aucune date connue pour tes mangas.')}
+ else{const k=slug(q||' '),m=new Map();L.forEach(s=>m.set(s.id,s.t));sorties().forEach(r=>m.set(slug(r.t),r.t));
+  const f=[...m].filter(([id])=>!q||id.includes(k)).sort((a,b)=>a[1].localeCompare(b[1]));
+  h=(q&&!m.has(k)?`<button class="btn p full" ${open(q.trim())}>+ Ajouter « ${esc(q.trim())} »</button><br><br>`:'')+grid(f.map(([id,t])=>`<div class="item">${cv(t,0,followed(id)?'<span class="badge ok">✓</span>':'',open(t))}<b>${esc(t)}</b></div>`).join(''))}
+ $('#list').innerHTML=h;watch($('#list'))}
+const tabs=(L,on,a)=>`<div class="tabs" role="tablist">${L.map(([k,l])=>`<button role="tab" data-a="${a}" data-k="${k}" class="${on===k?'on':''}">${l}</button>`).join('')}</div>`;
+function render(){
+ $('#h').textContent={new:'Nouveautés',col:'Ma collection',plan:'Planning',find:'Recherche'}[tab];
+ $('#nav').innerHTML=[['col','Collection'],['new','Nouveautés'],['plan','Planning'],['find','Recherche']].map(([k,l])=>`<button data-a="tab" data-k="${k}" class="${tab===k?'on':''}"><span>${IC[k]}</span>${l}</button>`).join('');
+ $('#acts').innerHTML=tab==='col'?`<button class="ib" data-a="exp" aria-label="Sauvegarder">${IC.save}</button><button class="ib" data-a="imp" aria-label="Restaurer">${IC.load}</button>`:'';
+ $('#tools').innerHTML=tab==='col'?tabs([['col','Collection'],['pal','Pile à lire'],['comp','Compléter']],sub,'sub'):tab==='plan'?tabs([['all','Tous les mangas'],['mine','Mes mangas']],mine?'mine':'all','mine'):tab==='find'?`<input type="search" id="q" placeholder="Nom d'un manga" value="${esc(q)}" style="margin-bottom:10px">`:'';
+ renderList()}
+
+function show(h){$('#dlg').innerHTML=h;if(!$('#dlg').open)$('#dlg').showModal()}
+const closeBtn=`<button class="ib" data-a="close" aria-label="Fermer">${IC.close}</button>`;
+function sheet(){const s=S[cur.id]||cur,p=Math.max(paru(s),1),nx=next(s.id),y=$('#dlg').scrollTop;
+ let g='';for(let n=1;n<=p;n++){const o=(s.own||[]).includes(n),r=(s.read||[]).includes(n);g+=cv(s.t,n,`<span class="badge ${o?(r?'ok':'red'):''}">${n}${o?(r?' · lu':' · à lire'):''}</span>`,`data-a="tome" data-v="${n}" aria-label="Tome ${n}"`,o?'':'off')}
+ show(`<div class="head">${cv(s.t,0,'','data-a="pick" aria-label="Changer la couverture"')}<div><h2>${esc(s.t)}</h2><small>${(s.own||[]).length}/${paru(s)} tomes${s.coffret?' · '+s.coffret+' coffret':''}</small>${nx?`<p>Tome ${nx.n} le ${fmt(nx.d)}</p>`:''}<button class="btn" data-a="pick">Changer l'image</button></div>${closeBtn}</div>
+ <p id="dm" style="color:var(--mut)">Touche un tome : acheté, puis lu, puis retiré.</p><div class="vol">${g}</div>
+ <div class="bar"><button class="btn p" data-a="allown">J'ai tout</button><button class="btn p" data-a="allread">Tout lu</button><button class="btn" data-a="fin">${s.fini?'Terminé ✓':'En cours'}</button><button class="btn" data-a="fol">${s.follow?'Suivi ✓':'Suivre'}</button><button class="btn" data-a="del">Retirer</button></div>
+ <label>Nombre de tomes parus<input type="number" id="tot" min="0" max="999" value="${paru(s)}"></label>`);watch($('#dlg'));$('#dlg').scrollTop=y}
+function up(f){const s=get((S[cur.id]||cur).t);f(s);save(s);sheet()}
+async function picker(){const s=S[cur.id]||cur;show(`<div class="bar" style="justify-content:space-between"><h2 style="margin:0">Choisir l'image</h2>${closeBtn}</div><button class="btn p full" data-a="photo">Prendre ou choisir une photo</button><p id="dm">Recherche d'images…</p><div class="picks"></div>`);
+ const r=await Promise.allSettled([anilist(s.t),books(`intitle:"${s.t}"`).then(i=>i.map(thumb).filter(Boolean))]);const u=r.flatMap(x=>x.value||[]).filter(okUrl);
+ const box=$('#dlg .picks');if(!box)return;box.innerHTML=u.map(x=>`<button class="cv" data-a="use" data-u="${esc(x)}"><img alt="" src="${esc(x)}"></button>`).join('');$('#dm').textContent=u.length?'Touche la bonne image.':'Aucune image trouvée. Ajoute ta photo.'}
+
+/* code-barres */
+async function stopCam(){const c=cam;cam=null;if(c){try{await c.stop()}catch(e){}}}
+async function scanner(){cur=null;show(`<div class="bar" style="justify-content:space-between"><h2 style="margin:0">Scanner un tome</h2>${closeBtn}</div><div id="reader"></div><p id="dm">Place le code-barres du dos dans le cadre.</p><button class="btn full" data-a="shot">Prendre le code-barres en photo</button><div class="bar"><input type="text" id="isbn" inputmode="numeric" placeholder="Ou tape les 13 chiffres"><button class="btn p full" data-a="isbn">Chercher</button></div>`);
+ if(!window.Html5Qrcode)return say('Lecteur non chargé. Vérifie que scanner.js est bien envoyé.');
+ const c=new Html5Qrcode('reader',{formatsToSupport:[Html5QrcodeSupportedFormats.EAN_13],verbose:false});
+ try{await c.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.round(w*.85),height:Math.round(Math.min(h,w)*.4)})},code=>{if(cam===c&&/^97[89]/.test(code))chercher(code)});
+  if(!$('#dlg').open||!$('#reader')){await c.stop();return}cam=c}
+ catch(e){say("Caméra refusée ou indisponible. Prends une photo ou tape les chiffres.")}}
+async function chercher(code){code=String(code).replace(/\D/g,'');if(!/^97[89]\d{10}$/.test(code))return say('Il faut les 13 chiffres qui commencent par 978 ou 979.');await stopCam();
+ show(`<p id="dm">Recherche de ${code}…</p>${closeBtn}`);let full='';found={};
+ try{const v=(await books('isbn:'+code))[0];if(v){full=[v.volumeInfo.title,v.volumeInfo.subtitle].filter(Boolean).join(' ');found.cover=thumb(v)}}catch(e){}
+ if(!full)try{const x=await(await fetch(`https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=dublincore&query=${encodeURIComponent('bib.isbn all "'+code+'"')}`)).text();full=new DOMParser().parseFromString(x,'text/xml').getElementsByTagNameNS('*','title')[0]?.textContent.split(' / ')[0]||''}catch(e){}
+ if(!$('#dlg').open)return;
+ const m=full.match(/^(.*?)[\s.,:\-–]*(?:tome|volume|vol\.?|t\.)?\s*(\d{1,3})\b/i);let T=(m?m[1]:full).trim(),N=m?+m[2]:'';
+ const known=all().find(s=>T&&slug(T).startsWith(s.id));if(known)T=known.t;
+ show(`<div class="bar" style="justify-content:space-between"><h2 style="margin:0">${T?'Vérifie le tome':'Titre non trouvé'}</h2>${closeBtn}</div><p id="dm">Code ${code}</p><input type="text" id="st" placeholder="Titre du manga" list="titres" value="${esc(T)}"><datalist id="titres">${all().map(x=>`<option value="${esc(x.t)}">`).join('')}</datalist><br><br><input type="number" id="sn" placeholder="Numéro du tome" min="1" value="${N}"><button class="btn p full" data-a="ok">Ajouter à ma pile à lire</button><button class="btn full" data-a="scan">Scanner un autre</button>`)}
+
+const small=(f,max)=>new Promise((ok,ko)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};i.onerror=ko;i.src=u});
+$('#cover').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!cur)return;try{const d=await small(f,300);up(s=>s.pick=d)}catch(x){say('Image illisible.')}};
+$('#shot').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;await stopCam();try{const c=new Html5Qrcode('tmp',{formatsToSupport:[Html5QrcodeSupportedFormats.EAN_13],verbose:false});chercher(await c.scanFile(f,false))}catch(x){say('Code illisible sur la photo. Cadre-le de près, bien éclairé.')}};
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!o.S||typeof o.S!=='object')throw 0;
+ for(const[id,v]of Object.entries(o.S)){if(!/^[a-z0-9-]+$/.test(id)||typeof v.t!=='string')continue;S[id]={...v,id,own:(v.own||[]).filter(Number.isInteger),read:(v.read||[]).filter(Number.isInteger),total:+v.total||0,coffret:+v.coffret||0}}
+ extra=(o.extra||extra).filter(x=>x&&typeof x.t==='string'&&Number.isInteger(x.n)&&/^\d{4}-\d\d-\d\d$/.test(x.d));store();render();say('Collection restaurée.')}catch(x){say("Ce fichier n'est pas une sauvegarde valide.")}};
+$('#dlg').addEventListener('close',stopCam);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,k,id,t,n,v,u}=b.dataset;
+ if(a==='tab'){tab=k;render();scrollTo(0,0)}
+ else if(a==='sub'){sub=k;render()}
+ else if(a==='mine'){mine=k==='mine';render()}
+ else if(a==='open'){cur=get(t);$('#dlg').scrollTop=0;sheet()}
+ else if(a==='close')$('#dlg').close()
+ else if(a==='lu'){const s={...S[id]},x=unread(s)[0];s.read=[...(s.read||[]),x];save(s);say(`${s.t}, tome ${x} : lu.`)}
+ else if(a==='buy'){add(t,[+n]);say(`${t}, tome ${n} ajouté à ta pile à lire.`)}
+ else if(a==='follow'){const s=get(t);s.follow=true;save(s)}
+ else if(a==='tome')up(s=>{const x=+v,o=s.own||[],r=s.read||[];s.total=paru(s);if(!o.includes(x))s.own=[...o,x].sort((a,b)=>a-b);else if(!r.includes(x))s.read=[...r,x];else{s.own=o.filter(y=>y!==x);s.read=r.filter(y=>y!==x)}})
+ else if(a==='allown')up(s=>s.own=Array.from({length:paru(s)},(_,i)=>i+1))
+ else if(a==='allread')up(s=>s.read=[...(s.own||[])])
+ else if(a==='fin')up(s=>s.fini=!s.fini)
+ else if(a==='fol')up(s=>s.follow=!s.follow)
+ else if(a==='del'){if(b.textContent!=='Confirmer'){b.textContent='Confirmer';return}delete S[cur.id];store();$('#dlg').close();render()}
+ else if(a==='pick')picker()
+ else if(a==='use'){up(s=>s.pick=u)}
+ else if(a==='photo')$('#cover').click()
+ else if(a==='scan')scanner()
+ else if(a==='shot')$('#shot').click()
+ else if(a==='isbn')chercher($('#isbn').value)
+ else if(a==='ok'){const T=$('#st').value.trim(),N=+$('#sn').value;if(!T||!Number.isInteger(N)||N<1||N>999)return say('Indique le titre et le numéro.');add(T,[N]);if(okUrl(found.cover)){const s=get(T);s.imgs={...s.imgs,[N]:found.cover};save(s)}$('#dlg').close();say(`${T}, tome ${N} ajouté à ta pile à lire.`)}
+ else if(a==='exp'){const url=URL.createObjectURL(new Blob([JSON.stringify({S,extra})],{type:'application/json'})),l=document.createElement('a');l.href=url;l.download='ma-mangatheque.json';l.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
+ else if(a==='imp')$('#file').click()});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;renderList()}});
+document.addEventListener('change',e=>{if(e.target.id==='tot'){const x=Math.max(0,Math.min(999,+e.target.value||0));up(s=>s.total=x)}});
+$('.fab').innerHTML=IC.scan+'Scanner';
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+</script>
