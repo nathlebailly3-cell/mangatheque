@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c8101e"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png">
+<style>body{margin:0}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px)}</style>
+<title>Ma mangathèque</title>
+<meta name="claude:search" content="Appli de suivi de mangas : collection, pile à lire, tomes manquants, nouveautés, planning des sorties et recherche. On coche les tomes possédés et lus. Interface de téléphone avec barre d'onglets en bas.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* mise en page : en-tête, liste, barre d'onglets fixe */
+:root{--bg:#fff;--soft:#f0eeee;--fg:#1d1a1b;--mut:#77706f;--line:#e6e2e2;--red:#c8101e;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#151213;--soft:#262122;--fg:#f4efef;--mut:#a69d9d;--line:#332d2e;--red:#ff4a55;--on:#190506;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#151213;--soft:#262122;--fg:#f4efef;--mut:#a69d9d;--line:#332d2e;--red:#ff4a55;--on:#190506;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif}
+main,header{max-width:640px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{padding-block:14px 6px}
+main{padding-block:6px calc(90px + env(safe-area-inset-bottom,0px))}
+h1{font-size:24px;margin:0 0 8px}h2{font-size:18px;margin:20px 0 6px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:none;border-radius:99px;padding:7px 14px}
+button.p,button.on{background:var(--red);border-color:var(--red);color:var(--on);font-weight:600}
+button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+input[type=search],input[type=text],input[type=number]{width:100%;background:var(--soft);border:0;border-radius:99px;padding:10px 16px;min-width:0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}
+.row{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row>.t{flex:1;min-width:0;cursor:pointer}
+.t b{display:block;font-weight:600}.t small{display:block;color:var(--mut)}
+.cov{width:52px;height:78px;flex:none;border-radius:5px;color:#fff;font-weight:800;display:flex;flex-direction:column;justify-content:space-between;padding:5px;overflow:hidden;font-size:11px;background-size:cover;background-position:center}
+.cov i{font-style:normal;font-size:19px;align-self:flex-end}
+.prog{height:7px;background:var(--soft);border-radius:9px;margin-top:6px;overflow:hidden}.prog span{display:block;height:100%;background:var(--red)}
+.tag{display:inline-block;font-size:12px;font-weight:600;color:var(--red)}
+.plus{width:42px;height:42px;padding:0;font-size:22px;flex:none}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;border:0;border-radius:0;padding:12px 2px;color:var(--mut);font-size:13px}
+nav button.on{background:none;color:var(--red)}
+dialog{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:18px;width:min(560px,94vw);max-height:86vh;padding:18px}
+dialog::backdrop{background:#0008}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin:10px 0}
+.grid button{padding:9px 0;border-radius:8px}
+.grid button.al{border:2px solid var(--red);color:var(--red);font-weight:700}
+.msg{color:var(--mut);padding:8px 0}
+</style>
+<header><h1 id="h">Collection</h1><div id="note" class="msg" role="status"></div></header>
+<main><div id="tools"></div><div id="list"><p class="msg">Chargement de ta collection…</p></div></main>
+<nav id="nav"></nav>
+<dialog id="dlg"></dialog>
+<input type="file" id="photo" accept="image/*" hidden>
+<input type="file" id="cover" accept="image/*" hidden>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
+const fmt=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+const slug=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'x';
+/* sorties connues au 31/12/2026 : date|éditeur|titre:tome;... */
+const BASE=`2026-12-02|Glénat|One Piece:114
+2026-12-02|Pika|Versus:7;You're my Soulmate:8
+2026-12-02|nobi nobi!|Honey Lemon Soda:18
+2026-12-03|Ki-oon|Ranking of Kings:20
+2026-12-04||Shikimori n'est pas juste mignonne:14
+2026-12-08||Puppet:1
+2026-12-11|Kana|The Kingdoms of Ruin:13
+2027-01-06|Glénat|Sakamoto Days:24;Rave:16
+2027-01-06|Pika|Wistoria:15;Four Knights of the Apocalypse:23
+2027-01-06|Crunchyroll|Marriage Toxin:16;World Trigger:29
+2027-01-06|Mangetsu|Ao Ashi:38;Ace of Diamond:9
+2027-01-06|Casterman|L'Habitant de l'infini (Immortelle):15;Télomère:1
+2027-01-07|Ki-oon|Kindergarten Wars:17;Akane-banashi:17;Ichi the Witch:6;Les Carnets de l'apothicaire - Mémoires de Shaolan:1
+2027-01-07|Soleil|Witch Watch:15
+2027-01-08|Kana|Bucket List of the Dead:20
+2027-01-14|Kurokawa|One-Punch Man:36;Centuria:6;Hotel Inhumans:4
+2027-01-20|Glénat|Promise Cinderella:10;Les Noces des Lucioles:10
+2027-01-20|Pika|A Couple of Cuckoos:30
+2027-01-22|Kana|Slam Dunk Deluxe:18;Crows:9
+2027-01-27|Crunchyroll|Nue's Exorcist:13
+2027-04-02|Kana|Kagurabachi:12
+2027-04-07|Glénat|One Piece:115
+2027-06-02|Pika|Versus:8`.split('\n').flatMap(l=>{const[d,e,x]=l.split('|');return x.split(';').map(s=>{const i=s.lastIndexOf(':');return{d,e,t:s.slice(0,i),n:+s.slice(i+1)}})});
+
+let S={}, extra=[], db=null, sample=null, assets=null, loaded=false;
+let tab='col', sub='col', mine=false, q='';
+const sorties=()=>{const m=new Map();[...BASE,...extra].forEach(r=>m.set(slug(r.t)+'#'+r.n,r));return[...m.values()].sort((a,b)=>a.d.localeCompare(b.d))};
+const paru=s=>Math.max(s.total||0,0,...(s.own||[]),...sorties().filter(r=>slug(r.t)===s.id&&r.d<=today).map(r=>r.n));
+const next=id=>sorties().find(r=>slug(r.t)===id&&r.d>today);
+const unread=s=>(s.own||[]).filter(n=>!(s.read||[]).includes(n)).sort((a,b)=>a-b);
+const followed=id=>S[id]&&((S[id].own||[]).length||S[id].follow);
+const say=t=>$('#note').textContent=t;
+
+let queue=Promise.resolve();
+function store(path,obj){queue=queue.then(async()=>{
+  if(db){ if(obj) await db.doc(path).set(obj); else await db.doc(path).delete(); }
+  else localStorage.setItem('manga',JSON.stringify({S,extra}));
+}).catch(()=>say("La dernière modification n'a pas été enregistrée. Réessaie."));}
+function save(s){S[s.id]=s;const{id,...o}=s;store('series/'+id,o);render()}
+function get(t){const id=slug(t);return S[id]?{...S[id]}:{id,t,own:[],read:[],total:0,follow:false}}
+function add(t,nums){const s=get(t);s.own=[...new Set([...(s.own||[]),...nums])].sort((a,b)=>a-b);s.follow=true;save(s)}
+
+function cov(t,n,s){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;
+  const src=s&&(s.photo||s.img),img=src&&/^(data:image\/jpeg;base64,|https:\/\/)[^"'()\s]+$/.test(src)?`background-image:url(${src});`:'';
+  return `<div class="cov" style="background-color:hsl(${h} 55% 34%);${img}">${img?'':`<span>${esc(t.slice(0,16))}</span><i>${esc(n||'')}</i>`}</div>`}
+
+function rowSerie(s){const p=paru(s),o=(s.own||[]).length,u=unread(s),nx=next(s.id);
+  const state=!o?'Suivi':o>=p?(s.fini?'Complet':'À jour · manga en cours'):(p-o)+' tome(s) à acheter';
+  return `<div class="row">${cov(s.t,Math.max(0,...(s.own||[])),s)}<div class="t" data-a="open" data-id="${s.id}"><b>${esc(s.t)}</b>
+  <small>${o} / ${p} tomes${s.coffret?' + '+s.coffret+' coffret':''} · lu ${o-u.length} / ${o}</small>
+  <div class="prog"><span style="width:${p?Math.min(100,o/p*100):0}%"></span></div><span class="tag">${state}</span>
+  <small>${nx?`À venir : tome ${nx.n}, ${fmt(nx.d)}`:s.fini?'':'Prochain tome : date pas encore connue'}</small></div>
+  ${u.length?`<button class="plus p" data-a="lu" data-id="${s.id}" aria-label="J'ai lu le tome ${u[0]}" title="J'ai lu le tome ${u[0]}">+</button>`:''}</div>`}
+function rowSortie(r){const id=slug(r.t),s=S[id],has=s&&(s.own||[]).includes(r.n),out=r.d<=today;
+  return `<div class="row">${cov(r.t,r.n,s)}<div class="t" data-a="open" data-t="${esc(r.t)}"><b>${esc(r.t)}</b><small>Tome ${esc(r.n)}${r.e?' · '+esc(r.e):''}</small><small>${fmt(r.d)}</small></div>
+  ${out?(has?'<span class="tag">✓ Acheté</span>':`<button data-a="buy" data-t="${esc(r.t)}" data-n="${esc(r.n)}">Je l'ai</button>`)
+  :(followed(id)?'<span class="tag">✓ Suivi</span>':`<button data-a="follow" data-t="${esc(r.t)}">Suivre</button>`)}</div>`}
+const empty=t=>`<p class="msg">${t}</p>`;
+const all=()=>Object.values(S).sort((a,b)=>a.t.localeCompare(b.t));
+
+function renderList(){if(!loaded)return;let h='';
+ if(tab==='col'){const L=all();
+  if(sub==='col'){const n=L.reduce((a,s)=>a+(s.own||[]).length,0);
+   h=`<p><b>${n}</b> tomes · <b>${L.length}</b> séries</p>`+(L.length?L.map(rowSerie).join(''):empty('Aucun manga pour l’instant. Ajoute-en un avec Recherche ou le scan.'))}
+  else if(sub==='pal'){const P=L.filter(s=>unread(s).length);
+   h=`<p><b>${P.reduce((a,s)=>a+unread(s).length,0)}</b> tomes à lire</p>`+(P.map(s=>{const u=unread(s);return `<div class="row">${cov(s.t,u[0],s)}<div class="t" data-a="open" data-id="${s.id}"><b>${esc(s.t)}</b><small>Prochain à lire : tome ${u[0]}</small><small>${u.length} en attente</small></div><button class="p" data-a="lu" data-id="${s.id}">Lu</button></div>`}).join('')||empty('Ta pile à lire est vide.'))}
+  else{const M=L.map(s=>[s,Array.from({length:paru(s)},(_,i)=>i+1).filter(n=>!(s.own||[]).includes(n))]).filter(x=>x[1].length);
+   h=M.map(([s,m])=>`<div class="row">${cov(s.t,m[0],s)}<div class="t" data-a="open" data-id="${s.id}"><b>${esc(s.t)}</b><small>${m.length} manquant(s) : ${m.slice(0,12).join(', ')}${m.length>12?'…':''}</small></div></div>`).join('')||empty('Il ne te manque aucun tome paru.')}
+ }else if(tab==='new'){h=sorties().filter(r=>r.d<=today).reverse().map(rowSortie).join('')}
+ else if(tab==='plan'){let last='';sorties().filter(r=>r.d>today&&(!mine||followed(slug(r.t)))).forEach(r=>{if(r.d!==last){h+=`<h2>${fmt(r.d)}</h2>`;last=r.d}h+=rowSortie(r)});
+  h=h||empty('Aucune date connue pour tes mangas. Lance « Actualiser les dates ».')}
+ else{const k=slug(q||' '),names=new Map();all().forEach(s=>names.set(s.id,s.t));sorties().forEach(r=>names.set(slug(r.t),r.t));
+  const f=[...names].filter(([id])=>!q||id.includes(k)).sort((a,b)=>a[1].localeCompare(b[1]));
+  h=f.map(([id,t])=>`<div class="row">${cov(t,'',S[id])}<div class="t" data-a="open" data-t="${esc(t)}"><b>${esc(t)}</b><small>${followed(id)?'Dans ta collection ou suivi':'Toucher pour ajouter'}</small></div></div>`).join('');
+  if(q&&!names.has(k))h+=`<p><button class="p" data-a="open" data-t="${esc(q.trim())}">Ajouter « ${esc(q.trim())} »</button></p>`}
+ $('#list').innerHTML=h}
+
+function render(){
+ $('#h').textContent={new:'Nouveautés',col:'Collection',plan:'Planning',find:'Recherche'}[tab];
+ $('#nav').innerHTML=[['new','Nouveautés'],['col','Collection'],['plan','Planning'],['find','Recherche']].map(([k,l])=>`<button data-a="tab" data-k="${k}" class="${tab===k?'on':''}">${l}</button>`).join('');
+ const scan='<button data-a="scan">Scanner un code-barres</button>', maj=sample?'<button data-a="maj">Actualiser les dates</button>':'';
+ let h='';
+ if(tab==='col')h=`<div class="bar">${[['pal','Pile à lire'],['col','Collection'],['comp','Compléter']].map(([k,l])=>`<button data-a="sub" data-k="${k}" class="${sub===k?'on':''}">${l}</button>`).join('')}</div><div class="bar">${scan}<button data-a="exp">Sauvegarder</button><button data-a="imp">Restaurer</button></div>`;
+ if(tab==='new')h=`<div class="bar">${maj}</div>`;
+ if(tab==='plan')h=`<div class="bar"><label><input type="checkbox" id="mine" ${mine?'checked':''}> Mes mangas seulement</label>${maj}</div>`;
+ if(tab==='find')h=`<input type="search" id="q" placeholder="Nom d'un manga" value="${esc(q)}"><div class="bar">${scan}</div>`;
+ $('#tools').innerHTML=h;renderList()}
+
+let cur=null;
+function sheet(){const s=S[cur.id]||cur,p=Math.max(paru(s),1),nx=next(s.id);
+ let g='';for(let n=1;n<=p;n++){const o=(s.own||[]).includes(n),r=(s.read||[]).includes(n);g+=`<button data-a="tome" data-n="${n}" class="${o?(r?'on':'al'):''}" aria-label="Tome ${n} : ${o?(r?'lu':'à lire'):'pas acheté'}">${n}</button>`}
+ $('#dlg').innerHTML=`<div class="bar" style="justify-content:space-between"><h2 style="margin:0">${esc(s.t)}</h2><button data-a="close">Fermer</button></div>
+ <p class="msg">Touche un tome : acheté (contour) → lu (plein) → retiré.</p><div class="grid">${g}</div>
+ ${nx?`<p><span class="tag">À venir : tome ${nx.n}, ${fmt(nx.d)}</span></p>`:''}
+ <div class="bar"><label>Tomes parus <input type="number" id="tot" min="0" max="999" value="${paru(s)}" style="width:90px"></label></div>
+ <div class="bar"><button data-a="allown">J'ai tout</button><button data-a="allread">Tout lu</button><button data-a="fin">${s.fini?'Série terminée ✓':'Série en cours'}</button><button data-a="fol">${s.follow?'Suivi ✓':'Suivre'}</button>
+ <button data-a="cov">Mettre la couverture</button><button data-a="del">Retirer la série</button></div>`;
+ if(!$('#dlg').open)$('#dlg').showModal()}
+function up(f){const s=get((S[cur.id]||cur).t);f(s);save(s);sheet()}
+
+async function ask(prompt,opts){say('Claude cherche…');try{const r=await sample.json(prompt,opts);say('');return r}catch(e){say(e&&e.code==='rate_limited'?"Limite d'utilisation atteinte, réessaie plus tard.":"La recherche n'a pas abouti. Tu peux ajouter le manga à la main dans Recherche.");return null}}
+async function maj(){const names=all().filter(s=>followed(s.id)&&!s.fini).map(s=>s.t).slice(0,30);
+ if(!names.length)return say('Ajoute d’abord un manga.');
+ const r=await ask(`Nous sommes le ${today}. Cherche les prochaines sorties et la dernière sortie en édition française (France) de ces mangas : ${names.join(' ; ')}. N'invente aucune date : omets ce que tu ne trouves pas. Réponds uniquement en JSON : {"sorties":[{"t":"titre exactement comme donné","n":12,"d":"AAAA-MM-JJ","e":"éditeur"}]}`,{webSearch:true,cache:false});
+ if(!r)return;const ok=(r.sorties||[]).filter(x=>x&&typeof x.t==='string'&&Number.isInteger(x.n)&&/^\d{4}-\d\d-\d\d$/.test(x.d)).map(x=>({t:x.t,n:x.n,d:x.d,e:String(x.e||'')}));
+ const m=new Map(extra.map(x=>[slug(x.t)+'#'+x.n,x]));ok.forEach(x=>m.set(slug(x.t)+'#'+x.n,x));extra=[...m.values()].slice(-600);
+ store('infos/sorties',{list:extra});say(ok.length+' date(s) trouvée(s). Vérifie-les chez ton libraire.');render()}
+function shrink(file,max){return new Promise((ok,ko)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(),'image/jpeg',.82)};i.onerror=ko;i.src=u})}
+$('#photo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let b;try{b=await shrink(f,1400)}catch(x){return say('Image illisible, reprends la photo.')}
+ const r=await ask(`Cette photo montre un ou plusieurs mangas (couverture, tranche ou dos). Identifie chaque titre français et numéro de tome lisibles. N'invente rien. Réponds uniquement en JSON : {"tomes":[{"t":"titre","n":1}]}. Titres déjà connus, à réutiliser à l'identique : ${all().map(s=>s.t).join(' ; ')}`,{images:[b]});
+ if(!r)return;const L=(r.tomes||[]).filter(x=>x&&typeof x.t==='string'&&Number.isInteger(x.n)&&x.n>0&&x.n<1000);
+ if(!L.length)return say('Aucun tome reconnu. Photographie la couverture de face.');
+ cur=null;window.found=L;$('#dlg').innerHTML=`<h2>Reconnu</h2>${L.map(x=>`<p>${esc(x.t)}, tome ${x.n}</p>`).join('')}<div class="bar"><button class="p" data-a="ok">Ajouter à ma pile à lire</button><button data-a="close">Annuler</button></div>`;$('#dlg').showModal()};
+$('#cover').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!cur)return;try{const b=await shrink(f,240),r=new FileReader();r.onload=()=>up(x=>x.photo=r.result);r.readAsDataURL(b)}catch(x){say("Image illisible.")}};
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!o.S||typeof o.S!=='object')throw 0;
+ for(const[id,v]of Object.entries(o.S)){if(!/^[a-z0-9-]+$/.test(id)||typeof v.t!=='string')continue;S[id]={...v,id,own:(v.own||[]).filter(Number.isInteger),read:(v.read||[]).filter(Number.isInteger),total:+v.total||0,coffret:+v.coffret||0}}
+ extra=(o.extra||extra).filter(x=>x&&typeof x.t==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d));store('infos');render();say('Collection restaurée.')}catch(x){say("Ce fichier n'est pas une sauvegarde valide.")}};
+let found={},stream=null;
+function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
+$('#dlg').addEventListener('close',stop);
+async function scanner(){cur=null;$('#dlg').innerHTML=`<h2>Scanner</h2><video id="v" playsinline muted style="width:100%;border-radius:12px"></video><p class="msg" id="sm">Vise le code-barres au dos du tome.</p><div class="bar"><input type="text" id="isbn" inputmode="numeric" placeholder="Ou tape le numéro ISBN"><button data-a="isbn">Chercher</button><button data-a="close">Fermer</button></div>`;$('#dlg').showModal();
+ if(!('BarcodeDetector' in window)){$('#v').hidden=true;$('#sm').textContent='Ce navigateur ne lit pas les codes-barres. Tape le numéro.';return}
+ try{const m=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});if(!$('#dlg').open){m.getTracks().forEach(t=>t.stop());return}stream=m;const v=$('#v');v.srcObject=m;await v.play();const d=new BarcodeDetector({formats:['ean_13']});
+  while(stream===m){const c=await d.detect(v).catch(()=>[]);const x=c.find(c=>/^97[89]/.test(c.rawValue));if(x&&stream===m)return chercher(x.rawValue);await new Promise(r=>setTimeout(r,250))}}
+ catch(e){$('#sm').textContent="Caméra indisponible. Autorise-la ou tape le numéro."}}
+async function chercher(code){code=String(code).replace(/\D/g,'');if(code.length!==13)return;stop();$('#dlg').innerHTML='<p class="msg">Recherche du tome…</p><button data-a="close">Fermer</button>';
+ let T='',N='';found={};
+ try{const r=await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:'+code);const i=(await r.json()).items?.[0]?.volumeInfo;
+  if(i){const full=[i.title,i.subtitle].filter(Boolean).join(' ');const m=full.match(/^(.*?)[\s,:\-–]*(?:tome|vol\.?|t\.?)?\s*(\d{1,3})\b/i);T=(m?m[1]:i.title).trim();N=m?+m[2]:'';found.cover=i.imageLinks?.thumbnail?.replace('http:','https:')}}catch(e){}
+ if(!$('#dlg').open)return;
+ $('#dlg').innerHTML=`<h2>${T?'Vérifie':'Tome non trouvé'}</h2><p class="msg">ISBN ${code}</p><div class="bar"><input type="text" id="st" placeholder="Titre du manga" list="titres" value="${esc(T)}"><datalist id="titres">${all().map(x=>`<option value="${esc(x.t)}">`).join('')}</datalist><input type="number" id="sn" placeholder="Numéro du tome" min="1" value="${esc(N)}"></div><div class="bar"><button class="p" data-a="valider">Ajouter à ma pile à lire</button><button data-a="close">Annuler</button></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,k,id,t,n}=b.dataset;
+ if(a==='tab'){tab=k;say('');render();scrollTo(0,0)}
+ else if(a==='sub'){sub=k;render()}
+ else if(a==='open'){cur=id?S[id]:get(t);sheet()}
+ else if(a==='close')$('#dlg').close()
+ else if(a==='lu'){const s={...S[id]};const u=unread(s)[0];s.read=[...(s.read||[]),u];save(s);say(`${s.t}, tome ${u} : lu.`)}
+ else if(a==='buy'){add(t,[+n]);say(`${t}, tome ${n} ajouté à ta pile à lire.`)}
+ else if(a==='follow'){const s=get(t);s.follow=true;save(s)}
+ else if(a==='tome')up(s=>{const x=+n,o=s.own||[],r=s.read||[];if(!o.includes(x))s.own=[...o,x].sort((a,b)=>a-b);else if(!r.includes(x))s.read=[...r,x];else{s.own=o.filter(v=>v!==x);s.read=r.filter(v=>v!==x)}s.total=Math.max(s.total||0,paru(cur.id in S?S[cur.id]:s))})
+ else if(a==='allown')up(s=>{s.own=Array.from({length:paru(s)},(_,i)=>i+1)})
+ else if(a==='allread')up(s=>s.read=[...(s.own||[])])
+ else if(a==='fin')up(s=>s.fini=!s.fini)
+ else if(a==='fol')up(s=>s.follow=!s.follow)
+ else if(a==='cov')$('#cover').click()
+ else if(a==='del'){if(b.textContent!=='Confirmer le retrait'){b.textContent='Confirmer le retrait';return}delete S[cur.id];store('series/'+cur.id,null);$('#dlg').close();render()}
+ else if(a==='scan')scanner()
+ else if(a==='isbn')chercher($('#isbn').value)
+ else if(a==='valider'){const T=$('#st').value.trim(),N=+$('#sn').value;if(!T||!Number.isInteger(N)||N<1||N>999)return;add(T,[N]);if(found.cover){const x=get(T);x.img=found.cover;save(x)}$('#dlg').close();say(T+', tome '+N+' ajouté à ta pile à lire.')}
+ else if(a==='exp'){const u=URL.createObjectURL(new Blob([JSON.stringify({S,extra})],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='ma-mangatheque.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+ else if(a==='imp')$('#file').click()
+ else if(a==='maj')maj()
+ else if(a==='ok'){window.found.forEach(x=>add(x.t,[x.n]));$('#dlg').close();say('Ajouté à ta pile à lire.')}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;renderList()}});
+document.addEventListener('change',e=>{if(e.target.id==='mine'){mine=e.target.checked;renderList()}
+ if(e.target.id==='tot'){const v=Math.max(0,Math.min(999,+e.target.value||0));up(s=>s.total=v)}});
+
+render();
+function local(){try{const o=JSON.parse(localStorage.getItem('manga')||'{}');S=o.S||{};extra=o.extra||[]}catch(e){}loaded=true;render()}
+local();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+</script>
